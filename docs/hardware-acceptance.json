@@ -1,0 +1,13 @@
+{
+  "version": null,
+  "single_instance": false,
+  "original_backup": false,
+  "decrypted_backup": false,
+  "same_profile_restore": false,
+  "other_profile_restore": false,
+  "missing_slot": false,
+  "pfs_registration": false,
+  "in_game_load": false,
+  "all_storage_providers": false,
+  "external_two_console_transfer": false
+}

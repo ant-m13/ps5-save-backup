@@ -1,0 +1,11 @@
+.research/
+.deps/
+build/
+node_modules/
+test-results/
+playwright-report/
+*.elf
+*.o
+*.log
+__pycache__/
+.runtime/

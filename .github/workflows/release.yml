@@ -1,0 +1,38 @@
+name: Tagged release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python3 scripts/release_gate.py "$GITHUB_REF_NAME"
+  checks:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: [validate, checks]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Download verified build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --name ps5-save-backup --dir release
+      - name: Publish tagged build and source/relink materials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/release_notes.py > release/NOTES.md
+          python3 scripts/license_bundle.py --output release
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            gh release create "$GITHUB_REF_NAME" release/ps5-save-backup.elf release/SHA256SUMS.txt release/*sources*.tar.gz --prerelease --notes-file release/NOTES.md --verify-tag
+          else
+            gh release create "$GITHUB_REF_NAME" release/ps5-save-backup.elf release/SHA256SUMS.txt release/*sources*.tar.gz --notes-file release/NOTES.md --verify-tag
+          fi

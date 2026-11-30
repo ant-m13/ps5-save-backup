@@ -1,0 +1,14 @@
+{
+  "sdk-source": {"url":"https://codeload.github.com/ps5-payload-dev/sdk/tar.gz/4122b714c7e7a9449d403812b9d640bf7a55af3f","sha256":"8c89615413d5d39624d8474c3dc414c45158a95e32107599163a2c71c4e280b4"},
+  "pacbrew-recipes": {"url":"https://codeload.github.com/ps5-payload-dev/pacbrew-repo/tar.gz/2e8bfaaa878392ae673c1fa07837cad1e9f8584b","sha256":"12dac70d81a2c3989df963946bdb2654a5702314870570e42ee548e36487a9a3"},
+  "curl": {"url":"https://curl.se/download/curl-8.18.0.tar.xz","sha256":"40df79166e74aa20149365e11ee4c798a46ad57c34e4f68fd13100e2c9a91946"},
+  "openssl": {"url":"https://github.com/openssl/openssl/releases/download/openssl-3.5.2/openssl-3.5.2.tar.gz","sha256":"c53a47e5e441c930c3928cf7bf6fb00e5d129b630e0aa873b08258656e7345ec"},
+  "json-c": {"url":"https://github.com/json-c/json-c/releases/download/json-c-0.19-20260627/json-c-0.19.tar.gz","sha256":"37ad0249902e301bd9052bf712e511fcc6acff4ecaad4b5900aad9ce564e26de"},
+  "sqlite": {"url":"https://www.sqlite.org/2024/sqlite-src-3460100.zip","sha256":"def3fc292eb9ecc444f6c1950e5c79d8462ed5e7b3d605fd6152d145e1d5abb4"},
+  "libiconv": {"url":"https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.17.tar.gz","sha256":"8f74213b56238c85a50a5329f77e06198771e70dd9a739779f4c02f65d971313"},
+  "libpsl": {"url":"https://github.com/rockdaboot/libpsl/releases/download/0.21.5/libpsl-0.21.5.tar.gz","sha256":"1dcc9ceae8b128f3c0b3f654decd0e1e891afc6ff81098f227ef260449dae208"},
+  "zstd": {"url":"https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz","sha256":"8c29e06cf42aacc1eafc4077ae2ec6c6fcb96a626157e0593d5e82a34fd403c1"},
+  "zlib": {"url":"https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz","sha256":"bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16"},
+  "xz": {"url":"https://github.com/tukaani-project/xz/releases/download/v5.4.6/xz-5.4.6.tar.xz","sha256":"b92d4e3a438affcf13362a1305cd9d94ed47ddda22e456a42791e630a5644f5c"},
+  "bzip2": {"url":"https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz","sha256":"ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"}
+}

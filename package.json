@@ -1,0 +1,7 @@
+{
+  "name": "ps5-save-backup",
+  "private": true,
+  "description": "Development-only browser tests; no JavaScript runtime dependencies in the ELF",
+  "scripts": { "test": "playwright test", "check:i18n": "node scripts/check-i18n.cjs" },
+  "devDependencies": { "@playwright/test": "1.65.1" }
+}

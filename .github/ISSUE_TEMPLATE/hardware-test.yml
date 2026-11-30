@@ -1,0 +1,33 @@
+name: Hardware acceptance / Аппаратная проверка
+description: Report physical PS5 results using disposable backed-up saves; no real saves or secrets.
+title: '[Hardware] '
+body:
+  - type: markdown
+    attributes:
+      value: 'Never attach real saves, tokens, account keys or signed URLs. One-console profile transfer and two-console transfer are different categories. / Не прикладывайте реальные сохранения и секреты.'
+  - type: input
+    id: elf
+    attributes: {label: 'ELF version, commit and SHA-256 / Версия и хеш ELF'}
+    validations: {required: true}
+  - type: input
+    id: platform
+    attributes: {label: 'Model, firmware, loader/version / Модель, прошивка, загрузчик'}
+    validations: {required: true}
+  - type: dropdown
+    id: category
+    attributes:
+      label: 'Category / Категория'
+      options: ['One console / одна приставка', 'Two physical consoles / две физические приставки', 'Service/storage only / только служба и хранилища']
+    validations: {required: true}
+  - type: textarea
+    id: scenario
+    attributes: {label: 'Game/title/slot, representation, profile relationship, storage / Сценарий', description: 'Redact identity; report whether PSN identities match without disclosing them.'}
+    validations: {required: true}
+  - type: textarea
+    id: result
+    attributes: {label: 'Steps, expected/actual outcome, system recognition AND in-game load / Шаги и результат'}
+    validations: {required: true}
+  - type: textarea
+    id: safety
+    attributes: {label: 'Safety copy, interruption/rollback and redacted evidence / Страховочная копия, откат, доказательства'}
+    validations: {required: true}

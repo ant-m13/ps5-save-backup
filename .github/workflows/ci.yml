@@ -1,0 +1,75 @@
+name: Build and test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang clang-format cmake make pkg-config libjson-c-dev libsqlite3-dev libssl-dev libcurl4-openssl-dev libarchive-dev libxml2-dev samba python3-pyftpdlib python3-openssl python3-venv
+          python3 scripts/bootstrap.py --host-smb
+          python3 scripts/build_parsers.py
+          echo "PKG_CONFIG_PATH=$GITHUB_WORKSPACE/.deps/host/lib/pkgconfig:$GITHUB_WORKSPACE/.deps/host/lib64/pkgconfig" >> "$GITHUB_ENV"
+      - name: Unit, service and network tests
+        run: |
+          make test CC=clang
+          sudo --preserve-env=PKG_CONFIG_PATH make network-test CC=clang
+          make sanitize CC=clang
+          python3 scripts/check_contrast.py
+          python3 scripts/license_bundle.py --output build --validate
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.3'
+      - name: Browser checks
+        run: |
+          npm ci --ignore-scripts
+          npm run check:i18n
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Test artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: host-tests
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 3
+  ps5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Pinned SDK and PacBrew
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make cmake pkg-config python3 curl
+          python3 scripts/bootstrap.py
+          python3 scripts/build_parsers.py --sdk "$GITHUB_WORKSPACE/.deps/opt/ps5-payload-sdk"
+      - name: Cross compile and inspect ELF
+        run: |
+          make ps5 SDK="$GITHUB_WORKSPACE/.deps/opt/ps5-payload-sdk" CA="$GITHUB_WORKSPACE/.deps/opt/ps5-payload-sdk/target/user/homebrew/etc/ca-bundle.crt"
+          readelf -h build/ps5-save-backup.elf
+          cp .deps/opt/ps5-payload-sdk/target/user/homebrew/etc/ca-bundle.crt build/ca-bundle.crt
+          cd build
+          sha256sum ps5-save-backup.elf > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ps5-save-backup
+          path: |
+            build/ps5-save-backup.elf
+            build/SHA256SUMS.txt
+            build/ca-bundle.crt
+          retention-days: 3

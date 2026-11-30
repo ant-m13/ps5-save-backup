@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "sdk": {
+    "version": "0.50",
+    "commit": "4122b714c7e7a9449d403812b9d640bf7a55af3f",
+    "url": "https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip",
+    "sha256": "2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2"
+  },
+  "pacbrew": {
+    "version": "0.41.1",
+    "commit": "2e8bfaaa878392ae673c1fa07837cad1e9f8584b",
+    "url": "https://github.com/ps5-payload-dev/pacbrew-repo/releases/download/v0.41.1/ps5-payload-dev.tar.gz",
+    "sha256": "e811bc2e4676c5bb7f80a8fe928d2985dce599996a5ca6b54da3e72699287887"
+  },
+  "libsmb2": {
+    "version": "6.2",
+    "url": "https://github.com/sahlberg/libsmb2/archive/refs/tags/libsmb2-6.2.tar.gz",
+    "sha256": "8e1f9efc6b2e0f6546f0fe121ac0ddf4fc2f0908ae5a6bd1f185be7c9e0bcbb3"
+  },
+  "libarchive": {
+    "version": "3.8.11",
+    "url": "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz",
+    "sha256": "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2"
+  },
+  "libxml2": {
+    "version": "2.15.4",
+    "url": "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz",
+    "sha256": "98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821"
+  },
+  "ca_bundle_sha256": "696bb569b2324a5d4bbd895b2d5e3321925a19340415540b9d02f3d99c7ee96f"
+}
