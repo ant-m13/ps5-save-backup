@@ -1,74 +1,189 @@
-# Hardware acceptance — all NOT RUN
+# Проверка на физической PS5
 
-Only one physical PS5 is assumed available to the owner. No console connection was provided to
-this development environment. Do not mark these tests passed from Linux mocks or ELF builds.
-Never test destructive behavior on the only copy of a real save. No formatting or deletion of main
-user profiles is required. Enable native operations only after their implementation and safety review.
+Состояние на 2026-11-30: **все аппаратные сценарии NOT RUN**. Доступа к приставке пока нет.
+Это план проверки, а не протокол приёмки. Сборка ELF и CI не подтверждают работу на PS5.
 
-## Record for every run
+## Первый сеанс: что можно проверить сейчас
 
-Date/time UTC; exact ELF version/SHA-256/commit; model (PS5/Slim/Pro), firmware, loader/version;
-game/version/Title ID/slot; original and target local user IDs, PSN identity equality (redacted,
-not account secrets); representation; storage type/server/version/filesystem; exact actions;
-expected/actual result; system recognition; in-game progress loaded; safety archive/journal;
-rollback result; evidence/log redaction. Do not attach real saves, tokens, keys or signed URLs.
+Ориентир: 45–90 минут при уже работающем загрузчике и доступном журнале. Выполнить A–C.
+Текущая альфа позволяет проверить службу, интерфейс, чтение списка и подключения.
+Нативные snapshot/Decrypt/Encrypt/Resign/PFS/registration/restore **не реализованы и
+заблокированы**. Удаление запрета не добавляет реализацию; включать их ради теста нельзя.
+Host-only `--fixture` в PS5 ELF недоступен. Проверка подключения работает с тестовыми
+файлами и не является резервной копией игрового сохранения.
 
-## Phase A: safe service and inventory
+Для каждого ID ниже записывать `NOT RUN`, `PASS`, `FAIL` или `BLOCKED` и доказательство.
+`BLOCKED` — нет реализации или обязательных условий. Отсутствие ошибки не означает PASS.
+Шаблон протокола: [hardware-test-report-template.md](hardware-test-report-template.md).
 
-- [ ] **NOT RUN**: load ELF, observe version/UI at 8083, pairing and protection, restart persistence.
-- [ ] **NOT RUN**: conflict with another application's web port; clean exit, no invisible worker.
-- [ ] **NOT RUN**: simultaneous duplicate ELF, changed version/port; second exits, first continues.
-- [ ] **NOT RUN**: duplicate launch during backup and restore; no first-process cancellation.
-- [ ] **NOT RUN**: kill/crash/relaunch releases kernel lock; stale lock file is harmless.
-- [ ] **NOT RUN**: list two disposable users, offline profile and saves of an uninstalled game.
-- [ ] **NOT RUN**: permissions/capability failures are explicit and do not silently elevate or guess ABI.
+## Подготовка
 
-## Phase B: snapshots and representations (disposable fixtures first)
+1. Записать модель PS5/Slim/Pro, прошивку, загрузчик и его версию, способ отправки ELF,
+   порт загрузчика и способ получения stdout/stderr. Порт 9021 в README — только пример.
+2. Компьютер/телефон и приставка в одной доверенной сети. Узнать IP PS5. Интерфейс:
+   `http://PS5_IP:8083/`. Не открывать порт в Интернет.
+3. Выбрать конкретный ELF из успешного CI или воспроизводимой локальной сборки; сохранить
+   VERSION, commit, URL run и SHA-256. VERSION недостаточно: разные сборки могут совпадать.
+4. На компьютере проверить фактически отправляемый ELF и сверить с `SHA256SUMS` того же
+   артефакта. Для локальной сборки PowerShell-команда ниже; заменить путь при необходимости:
 
-- [ ] **NOT RUN**: exact original container + all required related metadata; stable/game-active exclusion.
-- [ ] **NOT RUN**: native decrypt with protected/physical metadata and geometry needed for recreation.
-- [ ] **NOT RUN**: both representations are one stable logical version; interrupt/change source between them.
-- [ ] **NOT RUN**: large saves, low disk/quota, USB removal, reconnect and different drive at same mount path.
-- [ ] **NOT RUN**: archive SHA/file verification, bad password/tamper/truncation, portable decryption.
-- [ ] **NOT RUN**: KDF/CPU/RAM measurements, target TLS/FTPS/SMB signing/encryption and CA behavior.
+   ```powershell
+   Get-FileHash -Algorithm SHA256 -LiteralPath 'E:\dev\Codex\ps5-save-backup\build\ps5-save-backup.elf'
+   ```
 
-## Phase C: two or more local profiles on this one console
+5. Подготовить отдельную пустую папку на тестовом USB и отдельные папки на доступных
+   серверах, учётные записи с минимальными нужными правами. Нет NAS/облака — NOT RUN.
+6. Выяснить, как остановить **именно приложение** и получить журнал. Не угадывать PID,
+   не завершать системные процессы. Нет безопасного управления — B06/B07 отложить.
+7. Для будущих native-сценариев нужны два выделенных тестовых профиля A/B, неценный
+   воспроизводимый прогресс и независимая страховочная копия. Не удалять основные профили,
+   не форматировать приставку и не испытывать запись на единственной копии ценного прогресса.
 
-For each original/decrypted representation, test existing and missing slots under the original
-profile, then a second disposable profile. Record explicit consent and the real native path selected.
+В отчёте фиксировать UTC, версию/хеш/commit, действия, ожидание, факт, очищенный журнал,
+браузер/размер окна, сервер/протокол/файловую систему; для игры — версию/Title ID/слот,
+отношение профилей/PSN без реальных ID, представление, страховку/журнал/откат и загрузку
+прогресса в игре. Не публиковать реальные сохранения, pairing key, cookie, CSRF, пароли,
+токены, подписанные URL, ключи аккаунта или полный config.
 
-- [ ] **NOT RUN**: restore existing slot after verified safety container/registration backup.
-- [ ] **NOT RUN**: create/register missing slot, including after game removal/reinstallation.
-- [ ] **NOT RUN**: Resign ownership including protected metadata; do not edit only Account ID.
-- [ ] **NOT RUN**: PFS rebuild and encrypted-container recreation with validated geometry.
-- [ ] **NOT RUN**: system recognizes target save; launch game and load the exact expected progress.
-- [ ] **NOT RUN**: transfer to another local user and offline/no-PSN profile when technically supported.
-- [ ] **NOT RUN**: deny operation while game active or launched at a critical phase; no forced game close.
-- [ ] **NOT RUN**: fault injection in every native transaction phase; original consistency/rollback.
-- [ ] **NOT RUN**: crash/restart at each phase; refuse new conflicts while recovery is unresolved.
-- [ ] **NOT RUN**: legal synthetic/anonymous Garlic formats, PS4 refusal, missing sidecar refusal.
+## A. Запуск, интерфейс, чтение списка
 
-## Phase D: autonomous/offline-catalog recovery
+| ID / статус | Шаги | Ожидаемый результат / доказательство |
+|---|---|---|
+| A01 / NOT RUN | Запустить ELF привычным способом, сохранить вывод, открыть адрес службы. | Есть версия и порт, UI загружается без внешних ресурсов. На PS5 диагностический `lock_hardware_unverified` ожидаем: lock нужно подтвердить двумя запусками в B. При падении сохранить последние строки. |
+| A02 / NOT RUN | До входа попробовать открыть защищённые данные, затем войти с ключом из консоли загрузчика. | Данные закрыты до авторизации; ключ не выдаётся HTML/API; после входа доступен мастер. Ключ не прикладывать к отчёту. |
+| A03 / NOT RUN | Добавить Local в отдельном каталоге приложения, выполнить «Проверить», закончить мастер с паролем. | Job подтверждает запись/чтение обратно. До окончания мастера автоматика выключена. Пароль не возвращается API. |
+| A04 / NOT RUN | Выйти, ввести неверный пароль, затем верный; проверить приватное окно. | Неверный пароль не открывает данные, правильный работает. Сейчас поддерживается одна активная UI-сессия. Кеш старой страницы не доказывает доступ к API. |
+| A05 / NOT RUN | RU/EN, светлая/тёмная тема, телефон/компьютер, навигация Tab. | Ровно три раздела, читаемый текст, видимый фокус, нет горизонтального переполнения. Записать браузер/размер и снимки проблемных экранов. |
+| A06 / NOT RUN | Сопоставить известные PS5 Title ID/слоты со списком; при наличии проверить другой/офлайн-профиль и сохранение уже удалённой игры. | Только чтение. Имена игр/PSN/метаданные в альфе неполны. Пустой/ошибочный список не выдавать за отсутствие сохранений. PS4 не выдаётся за PS5. Специально удалять игру для первого сеанса не нужно. |
+| A07 / NOT RUN | Посмотреть авторизованный `/api/v1/capabilities`, попробовать недоступные команды через UI, если показаны. | `platform=ps5`, `fixture=false`, `hardware_verified=false`; `native_snapshot`, `decrypt`, `restore`, `resign`, `pfs_rebuild`, `game_watcher` — false. API отказывает с `native_snapshot_unverified`/`native_restore_unverified`. PASS означает правильный запрет, а не рабочее копирование. |
+| A08 / NOT RUN | Изменить безвредную настройку, штатно остановить приложение и запустить снова. | Настройки/защита/подключения/очередь сохранены в `/data/ps5-save-backup/`; локальный device ID прежний. Не публиковать config с секретами. |
 
-- [ ] **NOT RUN**: copy while browser closed, startup catch-up and interval scheduling.
-- [ ] **NOT RUN**: game-close detection and 15-second delay plus independently confirmed stability.
-- [ ] **NOT RUN**: suspend/resume/rest mode, clock jump, disconnect, pending queue across reboot.
-- [ ] **NOT RUN**: several instances of each storage type, one unavailable while others succeed.
-- [ ] **NOT RUN**: real FTP/explicit+implicit FTPS, Windows SMB, NAS/Samba, WebDAV HTTPS and Yandex account.
-- [ ] **NOT RUN**: Local/USB versions/pin/rotation; no automatic completed network archive deletion.
-- [ ] **NOT RUN**: remove only application config/index/cache/staging in a backed-up **test installation**,
-  reconnect external storage and recover a save without any old local state. Keep source console intact.
-- [ ] **NOT RUN**: native notifications, safe diagnostic logs, protected settings export/import,
-  update download/checksum/ELF verification and manual loader rollback.
+Остановить проверку при неожиданной записи в native savedata, зависании системы,
+неожиданно включённой native capability. Сохранить журнал, не повторять вслепую и
+не менять права системных каталогов.
 
-## External hardware category: two physical consoles
+## B. Блокировка экземпляра и жизненный цикл
 
-Separate volunteers may test PS5-to-PS5 transfer with the same PSN (different local IDs), another
-PSN and an offline profile; each original/decrypted format, existing/missing slot and absence of
-the old application/console. Both consoles must use disposable backed-up saves. Actual game load
-on the destination is required. **All NOT RUN / experimental.** A one-console multi-profile test
-does not close these items and the absence of a second console does not block alpha CI builds.
+Без native-операций. **Не удалять и не переименовывать `instance.lock` даже после сбоя.**
+Наличие файла нормально; исключение обеспечивает блокировка ядра.
 
-Use the hardware-report Issue template. Attach redacted evidence and exact reproducible steps.
-Update hardware-acceptance.json only with real version-specific proof; do not set booleans merely
-to allow a stable tag through the release gate.
+| ID / статус | Шаги | Ожидаемый результат / доказательство |
+|---|---|---|
+| B01 / NOT RUN | При работающем первом отправить тот же ELF второй раз; наблюдать первый UI. | Второй отказывает с `already_running` (exit 3, если виден). Первый работает, сессия/настройки/job не сброшены. Сохранить вывод обоих запусков. |
+| B02 / NOT RUN | Повторить с `--port 8084`, если загрузчик передаёт argv. | Второй всё равно отказывает до доступа к состоянию. Отказ только из-за занятого 8083 не доказывает lock. Нет argv — NOT RUN. |
+| B03 / NOT RUN | Повторить с другой подготовленной совместимой сборкой с тем же state root. | Версия ELF не обходит lock. Не брать произвольный старый ELF с несовместимой БД. |
+| B04 / NOT RUN | Во время длительной проверки тестового сетевого подключения отправить второй ELF. | Первый job продолжается. Если слишком быстро завершился — NOT RUN. Native backup/restore в этот сценарий пока не входят. |
+| B05 / NOT RUN | Штатно остановить приложение, убедиться в закрытии HTTP, запустить снова. | Lock получен без удаления файла, состояние открыто. |
+| B06 / NOT RUN | Если есть точное управление процессом: принудительно остановить приложение без операций сохранений, запустить снова. | Блокировка ядра освобождена, данные доступны. Не отключать питание PS5 ради этого теста. |
+| B07 / NOT RUN | При остановленном приложении занять 8083 контролируемым listener, запустить ELF; убрать listener и повторить. | `http_port_conflict`, чистый выход без невидимого worker; после освобождения порта запуск успешен. Второй SaveBackup для занятия порта не подходит: сработает lock. |
+| B08 / NOT RUN | Закрыть браузер, открыть через несколько минут. Отдельно проверить rest mode без активных jobs. | Браузер не управляет жизнью службы. После пробуждения записать фактическое состояние процесса/HTTP/сети. Suspend/resume ещё не подтверждён; после полного выключения нужен повторный запуск ELF. |
+
+## C. Хранилища на реальном оборудовании
+
+Для каждого: отдельное подключение → «Проверить» → конечный статус job → осмотр тестовой
+папки на сервере. Затем неверные тестовые credentials → ожидаемый отказ → вернуть верные.
+Проверка создаёт/читает/удаляет служебные тестовые файлы. Не менять общую домашнюю сеть
+ради сбоя: временно отключать только выделенный сервер или доступ к нему.
+
+| ID / статус | Подключение / дополнительные шаги | Критерий |
+|---|---|---|
+| C01 / NOT RUN | Local: отдельная папка backups, повтор после перезапуска. | Round trip проходит. Отказ прав/места испытывать только на выделенном ресурсе; не заполнять внутренний диск PS5. |
+| C02 / NOT RUN | USB: записать filesystem/mount path. После завершения job извлечь, проверить отказ, вернуть тот же; при наличии подключить другой по тому же пути. | Создан `.ps5-savebackup-volume.json`; отсутствие/другой носитель не принимаются за прежний. Без форматирования. Извлечение во время записи — позже на одноразовых файлах. |
+| C03 / NOT RUN | FTP: отдельная папка/пользователь, passive и MLSD. | Успех, неверный пароль/недоступный сервер дают явный отказ. Только тестовые данные в открытом протоколе. |
+| C04 / NOT RUN | FTPS explicit (`ftp://` с TLS) и implicit (`ftps://`) отдельно, если доступны. Доверенный и недоверенный сертификат. | TLS control/data работает, нет отключения доверия и понижения до FTP при ошибке. |
+| C05 / NOT RUN | SMB2/3 Windows/Samba/NAS; записать версию/диалект/signing. Отдельно mandatory encryption SMB3 при поддержке. | Подпись обязательна; невыполнимое требование шифрования и неверные credentials дают отказ. Не включать SMB1 и не ослаблять сервер. |
+| C06 / NOT RUN | HTTPS WebDAV, отдельная папка, app password/токен, свой CA при необходимости. | Успех; ошибки credentials/TLS/redirect не обходятся. Записать продукт/версию сервера. |
+| C07 / NOT RUN | Яндекс REST: тестовый OAuth и папка, корень сначала не создавать вручную. | Клиент создаёт настроенный корень; неверный/отозванный токен даёт отказ. Токен/временные ссылки не публиковать. |
+| C08 / NOT RUN | Два подключения одного типа плюс недоступное; отдельные тесты; закрыть/открыть браузер. | Идентификаторы/статусы не смешаны, ошибка одного не останавливает службу. Частичная доставка одного native backup пока BLOCKED. |
+
+PASS C01–C08 — только протокол и тестовые файлы. Полный цикл архива, повторная индексация
+и восстановление не доказаны зелёной кнопкой «Проверить». Отсутствующие серверы — NOT RUN.
+
+## D. Архивы и настройки: после подготовки нужной сборки
+
+Все сценарии NOT RUN. Разрабатываемый защищённый перенос настроек сначала должен попасть
+в проверенную сборку. Для архивных тестов на PS5 нужны синтетические архивы с поддерживаемым
+импортом либо реализованный безопасный native snapshot. Не править рабочую SQLite вручную.
+
+1. **D01, экспорт.** Обычный JSON без паролей/токенов/archive password. Защищённый экспорт
+   принимается с верным паролем, отвергается при неверном/подмене/обрезке без изменения config.
+2. **D02, импорт.** Preview → отмена ничего не меняют. Отдельный confirm сохраняет локальные
+   device ID/защиту; входящие сетевые подключения disabled/untested, автоматика выключена,
+   чужие Local/USB пути не применены. Нужна резервная копия тестовой конфигурации.
+3. **D03, полный цикл провайдеров.** Синтетические ZIP и AES-GCM: upload/publish/list/download/
+   SHA/manifest/files/reindex. TLS, credentials, квота, Unicode, reconnect, неполная публикация
+   и маркер. Неполный/повреждённый архив не выдается за готовый.
+4. **D04, пара представлений.** Общая логическая версия и стабильный источник. Прерывание
+   между представлениями не даёт ложной согласованной пары. Synthetic не доказывает native decrypt.
+5. **D05, размеры.** Начать с малого; на выделенном носителе увеличить размер, измерить время,
+   память, KDF/CPU, отмену/прогресс. ZIP64 отдельно с набором >4 GiB при наличии ресурса.
+6. **D06, очередь.** Несколько назначений, одно недоступно; закрытый браузер; остановка на
+   тестовой передаче и рестарт. Успехи сохранены, остальные повторяются без ложного успеха.
+7. **D07, история.** Несколько версий, pin, локальная ротация, pin после reindex. Завершённые
+   сетевые архивы не удаляются автоматически.
+8. **D08, без старой БД.** Только тестовая установка, служба остановлена, состояние отдельно
+   сохранено. Контролируемый сброс config/index/cache/staging с сохранением lock и архивов;
+   повторное подключение/каталог только из внешнего хранилища. Точные команды готовятся после
+   осмотра путей. Никакого рекурсивного удаления `/data` или `/user`.
+9. **D09, автономность.** Startup/interval/pause/недоступная сеть/рестарт без браузера.
+   Daily/DST, overrides, game-close и resume пока BLOCKED: реализации нет. Для game-close
+   нужны реальное событие и стабильность после задержки; одних 15 секунд недостаточно.
+10. **D10, обновления/диагностика.** При отсутствии опубликованного релиза зафиксировать это,
+    download — BLOCKED. После согласованного тестового релиза: SHA/ELF, только скачивание,
+    никакого автоматического запуска. Проверить журнал без секретов. Пока доступен stderr;
+    нативные уведомления и ротация файла не реализованы.
+
+## E. Нативные операции: сейчас BLOCKED, не запускать
+
+До записи нужны реализация адаптера, подтверждённые ABI/структуры, полный контейнер и
+метаданные, безопасный снимок, исключение игры и журнал отката. Сначала доказательства
+чтения и защит в контролируемом испытательном режиме; правка capability/gate не подходит.
+
+1. **E01. Read-only снимок.** Original/decrypted, хеши/стабильность источника, защищённые
+   метаданные/геометрия. Оригинал после получения снимка не изменён.
+2. **E02. Игра.** Уже запущена; запускается во время подготовки; запускается на критической
+   границе. Безопасный отказ/остановка, без принудительного закрытия игры. До доказательства
+   этого барьера запись не испытывать.
+3. **E03. Страховка/откат.** Проверенная копия контейнера, метаданных и регистрации;
+   компенсация каждой фазы. Сбои контролируемо на одноразовых данных, не отключением питания.
+4. **E04. Восемь случаев.** Каждая строка отдельно: система распознала сохранение **и игра
+   загрузила нужный прогресс**. Наличие файлов/успешный API недостаточны.
+
+   | Представление | Профиль | Слот | Статус |
+   |---|---|---|---|
+   | original | исходный A | существует | NOT RUN / BLOCKED |
+   | original | исходный A | отсутствует | NOT RUN / BLOCKED |
+   | original | другой B | существует | NOT RUN / BLOCKED |
+   | original | другой B | отсутствует | NOT RUN / BLOCKED |
+   | decrypted | исходный A | существует | NOT RUN / BLOCKED |
+   | decrypted | исходный A | отсутствует | NOT RUN / BLOCKED |
+   | decrypted | другой B | существует | NOT RUN / BLOCKED |
+   | decrypted | другой B | отсутствует | NOT RUN / BLOCKED |
+
+5. **E05. Resign/PFS/registration.** Владение и protected metadata, пересоздание контейнера,
+   регистрация missing slot; одной замены Account ID недостаточно. Offline-профиль при
+   поддержке; удалённая/повторно установленная тестовая игра.
+6. **E06. Сбои фаз.** Рестарт каждой фазы: согласованный оригинал/доказуемый откат,
+   unresolved recovery блокирует новые конфликты. Второй ELF во время backup/restore не
+   прерывает первый. Неясная регистрация — остановка испытания.
+7. **E07. Независимость архива.** Загрузка в игре после каталога из внешнего хранилища,
+   без прежних config/БД/cache/staging приложения.
+8. **E08. Garlic.** После реализации импортера: разрешённые известные тестовые форматы,
+   метаданные; неизвестный ZIP/PS4/неполный комплект отклоняются. Чтение ZIP не равно restore.
+
+## F. Две приставки: отдельная внешняя категория
+
+NOT RUN / экспериментально. Вторая PS5 не нужна для первого сеанса и alpha CI.
+Перенос между A/B одной PS5 не подтверждает межконсольный перенос.
+После E: одинаковый PSN с разными local ID, другой PSN, offline-профиль; оба представления,
+существующий/missing slot; нет старой PS5/БД. Обязательно распознавание и загрузка точного
+прогресса игрой на целевой PS5. На обеих — только выделенные защищённые тестовые сохранения.
+
+## После сеанса
+
+Сохранить протокол и очищенные доказательства, PASS/FAIL/BLOCKED/NOT RUN по ID, первый
+сбой/последний успешный шаг и воспроизведение. При FAIL не продолжать опасные зависимости.
+Обновить compatibility/roadmap по фактам. `hardware-acceptance.json` остаётся false до
+доказательств соответствующего критерия на конкретной версии. PASS UI не закрывает native
+restore, PASS connection test не закрывает полный цикл всех провайдеров. Теги/stable —
+только с отдельным разрешением владельца и аппаратной приёмкой.

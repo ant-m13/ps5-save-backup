@@ -65,3 +65,13 @@ LIMITED = реализована только указанная часть; NOT
 Первый Actions run `46375388190`: PS5 job passed; host compiler/unit/integration/security/sanitizers
 passed; Playwright 21/23 — переполнение RU 360 px на Linux. Исправление responsive navigation
 и более подробная диагностика включены в следующий прогон. Локальная проверка не заменяет его.
+
+Повторный Actions run `46405791645` на commit `729e65c07cdf51b8224ec08add37815c1beb884c`:
+host и PS5 jobs **SUCCESS**, включая 23 Playwright-теста на Linux. Это результат именно
+этого commit, не проверка следующих локальных изменений и не аппаратная приёмка.
+
+2026-11-30 владелец подтвердил временное отсутствие доступа к PS5. По запросу подготовлены
+подробный русский `docs/hardware-testing.md` и `docs/hardware-test-report-template.md`:
+первый безопасный сеанс A–C, отложенные архивные D и нативные E проверки, отдельная
+двухконсольная категория F. Все аппаратные результаты **NOT RUN**, native этап **BLOCKED**
+до реализации и доказательства защит. hardware-acceptance.json не изменялся.
