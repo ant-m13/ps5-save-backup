@@ -75,3 +75,17 @@ password generations can coexist; supply the appropriate old password to recover
 
 Garlic archives are neither modified nor rotated. Format detection/import and the associated
 sidecar conversion are still pending; the current app rejects unsupported manifests instead.
+
+## Protected configuration transfer
+
+Settings export is JSON `{schema:1,format:"PS5SBK01",content:"settings",includes_secrets:true,
+payload:"<base64>"}`. Payload uses the same authenticated chunked encryption described above.
+Decrypted plaintext has `{kind:"PS5SaveBackupSettings",schema:1,settings:{...}}`; this type is
+validated before preview. It is a settings document, not a save archive or native container.
+
+Compact plaintext settings are limited to 512 KiB; encrypted bytes to 700 KiB to leave room for
+base64 and the 1 MiB HTTP import envelope. Oversized data fails. Storage passwords/tokens and
+archive passwords are included; interface password hash/salt and device identity are excluded.
+Ordinary JSON export strips all secrets. Protected import keeps local identity/interface protection,
+skips foreign Local/USB paths, creates disabled/untested network connections and pauses automation.
+Wrong password, modified/truncated payload or unsupported type fails before settings change.

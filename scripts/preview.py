@@ -19,7 +19,7 @@ signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGINT, stop)
 with tempfile.TemporaryDirectory(prefix='savebackup-preview-') as tmp:
     service = Service(tmp, port=args.port)
-    for user, title, slot in [('profile_01', 'PPSA12345', 'Campaign'), ('profile_02', 'PPSA67890', 'World_01')]:
+    for user, title, slot in [('profile_01', 'PPSA12345', 'Campaign'), ('profile_02', 'PPSA67890', 'World_01'), ('profile_02', 'PPSA12345', 'Campaign_B')]:
         path = service.source / user / title / slot
         path.mkdir(parents=True)
         (path / 'progress.dat').write_bytes(b'SYNTHETIC TEST FIXTURE\n' * 100)

@@ -112,7 +112,7 @@ int main(int argc, char **argv) {
     signal(SIGINT, stop_signal);
     signal(SIGTERM, stop_signal);
     signal(SIGPIPE, SIG_IGN);
-    if (!sb_bool(a.config, "setup_complete", false))
+    if (!strcmp(sb_str(a.config, "auth", "pending"), "pending"))
         fprintf(stderr, "Pairing key (local console only): %s\n", a.bootstrap);
     if (pthread_create(&a.worker, NULL, sb_worker, &a)) {
         sb_fail(&e, "worker_start", "Cannot start operation worker");

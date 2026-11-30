@@ -2,7 +2,7 @@
 
 Same-origin JSON, `/api/v1/`. GET only reads. All state-changing endpoints require `Origin` exactly
 matching `http://Host` and `X-CSRF-Token` from an authenticated session, including explicitly
-unprotected mode. No CORS policy opens the API to other sites. Max request body: 64 KiB, headers:
+unprotected mode. No CORS policy opens the API to other sites. Max request body: 1 MiB, headers:
 8 KiB; duplicate Content-Length, Transfer-Encoding, trailing/pipelined bytes and invalid JSON fail.
 
 ## Authentication
@@ -32,18 +32,19 @@ currently supported. `POST /auth/logout` expires the token/cookie.
 
 | Method / endpoint | Request / behavior |
 |---|---|
-| `PUT /settings` | whitelisted preferences, interval, representation, history, exclusions and limits; atomic persistence |
+| `PUT /settings` | `ui_style` (`gaming`/`simple`), language/theme and other whitelisted preferences, interval, representation, history, exclusions and limits; atomic persistence |
 | `POST /storage` | named connection; omit ID to add another of the same type, provide ID to edit. Omitted secrets retain old values; a supplied empty string explicitly clears one. Changing provider type does not carry credentials across protocols. |
 | `POST /storage/test` | `{provider}` -> 202 job ID. Real write/read-back/remove-temporary test. Only server-confirmed results set `tested`. |
 | `POST /setup` | `{auth:"password",password}` or explicit `{auth:"none"}`. Requires a tested enabled destination. |
-| `POST /backup` | `{mode:"changed"|"all"|"selected", users?:[],titles?:[],slots?:[],providers?:[],representation?:"encrypted"|"decrypted"|"both"}` -> 202 job ID. Empty/omitted arrays currently mean all. Native snapshots return a capability error until accepted. |
+| `POST /backup` | `{mode:"changed"|"all"|"selected", users?:[],titles?:[],slots?:[],selections?:[{user,title}],providers?:[],representation?:"encrypted"|"decrypted"|"both"}` -> 202 job ID. Legacy empty/omitted identifier arrays mean all. If supplied, `selections` must contain 1–512 exact user/title pairs; an empty pair array is rejected. It intersects with the legacy filters and prevents cross-user expansion of shared Title IDs. Native snapshots return a capability error until accepted. |
 | `POST /verify` | optional `{id,provider}` -> full archive-byte hash check job |
 | `POST /reindex` | optional `{providers:[]}` -> paginated storage catalog reconstruction and archive validation |
 | `POST /pin` | `{id,provider,pinned:boolean}` -> append/read-back durable pin event job |
 | `POST /jobs/action` | `{id,action:"cancel"|"retry"}`; only supported state transitions |
 | `POST /restore/plan` | capability/confirmation/safety requirements without native writes; detailed native planning pending |
 | `POST /restore` | `{id,provider,representation,target_user,confirm:true,confirm_rebind?:true}` -> job, fixture only; PS5 returns native_restore_unverified |
-| `POST /import/preview` | `{config: exportedJSON}` -> expiring preview token and sanitized proposed settings. Keeps local identity/protection, removes Local/USB paths/secrets and disables connections/automation. |
+| `POST /export/protected` | `{password}` -> encrypted settings JSON envelope, including storage secrets; excludes interface password and console identity. |
+| `POST /import/preview` | `{config: exportedJSON}` or `{protected: envelope,password}` -> expiring preview token and sanitized proposed settings. Keeps local identity/protection, removes Local/USB paths, strips secrets for plain imports, retains storage secrets for authenticated protected imports, and disables connections/automation. |
 | `POST /import/confirm` | `{token,confirm:true}` applies exactly the reviewed in-memory proposal atomically; five-minute expiry |
 | `POST /updates/check` | `{}` -> background official stable-release check |
 | `POST /updates/download` | `{check_job}` -> background download from that successful check, HTTPS allowlist + SHA-256 + ELF64 AMD64 validation; never launch |

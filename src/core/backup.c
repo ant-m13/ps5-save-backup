@@ -26,6 +26,17 @@ static bool selected(json_object *request, const char *field, const char *value)
             return true;
     return false;
 }
+static bool selected_pair(json_object *request, const sb_save *save) {
+    json_object *pairs = sb_get(request, "selections");
+    if (!pairs)
+        return true;
+    for (size_t i = 0; i < json_object_array_length(pairs); i++) {
+        json_object *pair = json_object_array_get_idx(pairs, i);
+        if (!strcmp(sb_str(pair, "user", ""), save->user) && !strcmp(sb_str(pair, "title", ""), save->title))
+            return true;
+    }
+    return false;
+}
 static void destination_hash(json_object *p, char out[65]) {
     json_object *j = json_object_new_object();
     const char *keys[] = {"id",     "type",     "path",   "url",      "host",  "share",
@@ -106,8 +117,8 @@ static int make_plan(sb_app *a, const char *job, json_object *req, json_object *
     bool force = !strcmp(sb_str(req, "mode", "changed"), "all");
     for (size_t i = 0; i < inv.count; i++) {
         sb_save *s = &inv.items[i];
-        if (!selected(req, "users", s->user) || !selected(req, "titles", s->title) ||
-            !selected(req, "slots", s->slot))
+        if (!selected_pair(req, s) || !selected(req, "users", s->user) ||
+            !selected(req, "titles", s->title) || !selected(req, "slots", s->slot))
             continue;
         bool excluded = false;
         json_object *ex = sb_get(config, "excluded");
@@ -216,6 +227,10 @@ static int make_plan(sb_app *a, const char *job, json_object *req, json_object *
             }
             json_object_put(m);
         }
+        /* Keep only one slot's bounded file inventory in RAM. Plans own JSON
+         * copies of metadata and immutable staging paths, never this table. */
+        free(s->files);
+        s->files = NULL;
     }
     r = persist_plan(a, job, req, e);
 done:

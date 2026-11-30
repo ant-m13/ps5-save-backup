@@ -85,7 +85,7 @@ this directory-rename protocol: they need separate validated Sony-side compensat
 
 - One operation worker; SQLite mutex only for short state operations; 64 active queued jobs.
 - 64 KiB streaming buffers; max 4096 files per slot, 512 discovered slots, 256 configured providers.
-- JSON input 1 MiB internally / HTTP body 64 KiB, headers 8 KiB, parse depth 24, max 32768 nodes.
+- JSON input / HTTP body 1 MiB, headers 8 KiB, parse depth 24, max 32768 nodes.
 - 64 GiB file/save/archive content budget, default staging quota 4096 MiB, disk space preflight.
 - Catalog pages 128 entries, bounded depth/scan budget; UI index page currently limited to 1000 rows.
 - HTTP is a small serial control server with per-socket timeouts. Inventory enumeration and login
@@ -104,3 +104,26 @@ this directory-rename protocol: they need separate validated Sony-side compensat
 5. DELETE journal/FULL sync until PS5 WAL behavior is proven.
 6. Modern parser overlays rather than trusting all versions shipped in PacBrew.
 7. No system autostart modification or automatic update launch. The owner controls the loader.
+
+## UI selection and settings transfer
+
+Manual backup carries nonempty exact `selections:[{user,title}]` pairs. The worker intersects
+these with legacy filters; selected games from different users never form a Cartesian product.
+The browser chooses users first, then their games (all discovered slots of each selected pair).
+Polling preserves the selection, search and focused game controls. Restore is a four-step
+flow: game, backup version, existing destination user, explicit review/consent. Native capabilities
+still guard execution; browsing the flow does not enable PS5 writes.
+
+`ui_style` is persisted and validated (`gaming` by default or `simple`); new configurations use
+the dark theme. Language/theme are available in compact header menus and settings. First-party
+SVG symbols, CSS and RU/EN dictionaries are embedded assets with no third-party browser calls.
+
+Protected settings use the existing authenticated chunked envelope around a typed settings JSON,
+returned as base64. A config snapshot is taken under the mutex; KDF/encryption runs outside it.
+Imports decrypt outside the mutex, then construct a sanitized preview against the current config.
+A five-minute token and explicit confirmation are required to apply the proposal. Temporary
+plaintext/ciphertext files are private and removed on success/error. No interface password or
+remote device identity is imported. Network credentials transfer only through the protected path.
+
+Save file tables are released after preparing each selected slot rather than retained for the
+whole 512-slot inventory; per-file buffers and archive streaming remain bounded.

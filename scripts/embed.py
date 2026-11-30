@@ -6,7 +6,7 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / 'build' / 'generated'
 out.mkdir(parents=True, exist_ok=True)
-files = [('index', root / 'web/index.html'), ('ui_script', root / 'web/app.js'),
+files = [('index', root / 'web/index.html'), ('ui_script', root / 'web/app.js'), ('icons', root / 'web/icons.svg'),
          ('style', root / 'web/style.css'), ('en', root / 'web/i18n/en.json'),
          ('ru', root / 'web/i18n/ru.json'), ('ca', pathlib.Path(sys.argv[1]))]
 header = '#ifndef SB_ASSETS_H\n#define SB_ASSETS_H\n#include <stddef.h>\n'

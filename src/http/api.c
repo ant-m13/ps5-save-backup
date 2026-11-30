@@ -18,6 +18,18 @@ static bool contains(const char *const *list, size_t count, const char *key) {
     return false;
 }
 static int validate_job(json_object *body, sb_error *e) {
+    json_object *selections = sb_get(body, "selections");
+    if (selections) {
+        if (!json_object_is_type(selections, json_type_array) || !json_object_array_length(selections) ||
+            json_object_array_length(selections) > 512)
+            return sb_fail(e, "job_selection", "Select at least one user/game pair within inventory limits");
+        for (size_t i = 0; i < json_object_array_length(selections); i++) {
+            json_object *pair = json_object_array_get_idx(selections, i);
+            if (!json_object_is_type(pair, json_type_object) || !sb_id(sb_str(pair, "user", "")) ||
+                !sb_id(sb_str(pair, "title", "")))
+                return sb_fail(e, "job_selection", "Invalid user/game pair");
+        }
+    }
     const char *fields[] = {"users", "titles", "slots", "providers"};
     for (unsigned i = 0; i < 4; i++) {
         json_object *arr = sb_get(body, fields[i]);
@@ -48,6 +60,7 @@ static json_object *merge_settings(sb_app *a, json_object *body, sb_error *e) {
     const char *const allowed[] = {"device_name",
                                    "language",
                                    "theme",
+                                   "ui_style",
                                    "representation",
                                    "history",
                                    "interval_minutes",
@@ -194,6 +207,11 @@ json_object *sb_api(sb_app *a, const char *method, const char *path, json_object
     bool get = !strcmp(method, "GET"), post = !strcmp(method, "POST");
     /* The HTTP layer authenticates every request before entering this function. */
     pthread_mutex_lock(&a->mutex);
+    if (a->import_preview && sb_mono() >= a->import_until) {
+        json_object_put(a->import_preview);
+        a->import_preview = NULL;
+        *a->import_token = 0;
+    }
     json_object *result = NULL;
     if (get && !strcmp(path, "/api/v1/status")) {
         result = json_object_new_object();
@@ -216,8 +234,28 @@ json_object *sb_api(sb_app *a, const char *method, const char *path, json_object
         sb_setstr(result, "auth", "pending");
         sb_setbool(result, "startup", false);
         sb_setbool(result, "schedule", false);
+    } else if (post && !strcmp(path, "/api/v1/export/protected")) {
+        json_object *snapshot = NULL;
+        json_object_deep_copy(a->config, &snapshot, NULL);
+        pthread_mutex_unlock(&a->mutex);
+        result = snapshot ? sb_settings_encrypt(a, snapshot, sb_str(body, "password", ""), &e) : NULL;
+        if (snapshot)
+            json_object_put(snapshot);
+        return result ? result : error_response(status, 400, *e.code ? e.code : "settings_export");
     } else if (post && !strcmp(path, "/api/v1/import/preview")) {
-        json_object *proposal = sb_import_preview(a, sb_get(body, "config"), &e);
+        json_object *decoded = NULL;
+        bool protected = sb_get(body, "protected") != NULL;
+        if (protected) {
+            pthread_mutex_unlock(&a->mutex);
+            decoded = sb_settings_decrypt(a, sb_get(body, "protected"), sb_str(body, "password", ""), &e);
+            pthread_mutex_lock(&a->mutex);
+        }
+        json_object *proposal =
+            protected && !decoded
+                ? NULL
+                : sb_import_preview_secret(a, protected ? decoded : sb_get(body, "config"), protected, &e);
+        if (decoded)
+            json_object_put(decoded);
         if (proposal) {
             if (a->import_preview)
                 json_object_put(a->import_preview);
@@ -228,8 +266,9 @@ json_object *sb_api(sb_app *a, const char *method, const char *path, json_object
             sb_setstr(result, "token", a->import_token);
             json_object_object_add(result, "settings", sb_config_public(proposal));
             sb_setstr(result, "warning",
-                      "Network connections replace the current list and remain disabled; secrets and "
-                      "Local/USB paths are omitted; device identity and interface protection stay local");
+                      "Network connections replace the current list and remain disabled; Local/USB paths are "
+                      "omitted; device identity and interface protection stay local");
+            sb_setbool(result, "includes_secrets", protected);
         }
     } else if (post && !strcmp(path, "/api/v1/import/confirm")) {
         if (!a->import_preview || sb_mono() > a->import_until ||

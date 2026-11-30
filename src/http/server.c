@@ -141,7 +141,7 @@ static int parse_headers(char *buffer, request *r) {
                 return -1;
             char *tail;
             unsigned long length = strtoul(colon, &tail, 10);
-            if (*tail || length > 65536)
+            if (*tail || length > SB_MAX_JSON)
                 return -1;
             r->length = (size_t)length;
             r->has_length = true;
@@ -283,6 +283,10 @@ static void handle(sb_app *a, int fd) {
             asset = sb_style;
             len = sb_style_size;
             type = "text/css; charset=utf-8";
+        } else if (!strcmp(r.path, "/icons.svg")) {
+            asset = sb_icons;
+            len = sb_icons_size;
+            type = "image/svg+xml";
         } else if (!strcmp(r.path, "/i18n/en.json")) {
             asset = sb_en;
             len = sb_en_size;
@@ -300,7 +304,7 @@ static void handle(sb_app *a, int fd) {
         }
     }
     pthread_mutex_lock(&a->mutex);
-    bool pending = !sb_bool(a->config, "setup_complete", false),
+    bool pending = !strcmp(sb_str(a->config, "auth", "pending"), "pending"),
          noauth = !strcmp(sb_str(a->config, "auth", "pending"), "none");
     const char *cookie = strstr(r.cookie, "sb_session=");
     bool session = cookie && strlen(cookie + 11) >= 64 && strlen(a->session) == 64 &&

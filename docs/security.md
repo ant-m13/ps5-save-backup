@@ -97,3 +97,13 @@ publisher. PR code does not receive secrets/write tokens. Test accounts/servers 
 isolated. CI artifacts expire after three days. A stable tag is blocked without version-specific
 hardware acceptance. Full corresponding source is required alongside statically linked binary
 releases; see THIRD_PARTY_NOTICES.md. No source from unlicensed references is redistributed.
+
+## Protected settings
+
+Only an authenticated same-origin CSRF-protected POST can export storage secrets inside the
+password-encrypted settings envelope. Plain export and settings API remain redacted. The typed
+payload is authenticated before preview; confirmation is separate. Local interface protection and
+console identity are preserved, imported network connections are disabled/untested and automation
+is paused. Temporary transfer plaintext/ciphertext is removed on all normal success/error paths;
+a process crash may leave private staging files. The exported file and its password are sensitive.
+HTTP transport itself remains unencrypted, including the export/import password in the request.

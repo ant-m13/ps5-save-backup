@@ -39,6 +39,31 @@ class ServiceTests(unittest.TestCase):
             conn.sendall(f'POST /api/v1/settings HTTP/1.1\r\nHost: 127.0.0.1:{self.s.port}\r\nContent-Length: 0\r\nContent-Length: 3\r\n\r\n'.encode())
             self.assertIn(b'400', conn.recv(4096).split(b'\r\n')[0])
 
+    def test_exact_user_game_selection_and_appearance_persistence(self):
+        for user, title in [('user1', 'PPSA67890'), ('user2', 'PPSA12345'), ('user2', 'PPSA67890')]:
+            slot = self.s.source / user / title / 'slot1'
+            slot.mkdir(parents=True)
+            (slot / 'progress.dat').write_bytes(f'{user}/{title}'.encode())
+        self.s.storage(self.root / 'destination')
+        self.s.request('settings', {'startup': False, 'ui_style': 'simple', 'language': 'ru', 'theme': 'light'}, 'PUT')
+        self.s.setup()
+        for invalid in [[], {}, [{'user': 'user1'}], [{'user': '../bad', 'title': 'PPSA12345'}]]:
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                self.s.request('backup', {'mode': 'all', 'selections': invalid})
+            self.assertEqual(error.exception.code, 400)
+        self.s.wait(self.s.request('backup', {'mode': 'all', 'users': ['user1', 'user2'], 'selections': [
+            {'user': 'user1', 'title': 'PPSA12345'}, {'user': 'user2', 'title': 'PPSA67890'}]}))
+        backups = self.s.request('backups')
+        self.assertEqual(len(backups), 4)
+        self.assertEqual({(b['manifest']['user_id'], b['manifest']['title_id']) for b in backups},
+                         {('user1', 'PPSA12345'), ('user2', 'PPSA67890')})
+        self.s.stop()
+        self.s.start()
+        settings = self.s.request('settings')
+        self.assertEqual((settings['ui_style'], settings['language'], settings['theme']), ('simple', 'ru', 'light'))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.s.request('settings', {'ui_style': 'unknown'}, 'PUT')
+
     def test_backup_verify_restore_reindex(self):
         p = self.s.storage(self.root / 'destination')
         self.s.request('settings', {'startup': False}, 'PUT')
@@ -171,6 +196,44 @@ class ServiceTests(unittest.TestCase):
         self.assertFalse(previous.exists())
         with sqlite3.connect(self.s.state / 'state.db') as db:
             self.assertEqual(db.execute('SELECT phase FROM restores WHERE id=?', (job,)).fetchone()[0], 'rolled_back')
+
+    def test_protected_settings_export_import_and_tamper(self):
+        destination = self.root / 'destination'
+        self.s.storage(destination)
+        self.s.request('storage', {'name': 'Private SMB', 'type': 'smb', 'host': '127.0.0.1:1', 'share': 'backup', 'username': 'test', 'password': 'synthetic-smb-password', 'archive_password': 'synthetic-archive-password', 'enabled': False})
+        self.s.request('storage', {'name': 'Private OAuth', 'type': 'yandex', 'folder': 'Backup', 'token': 'synthetic-oauth-token', 'enabled': False})
+        self.s.request('settings', {'startup': False}, 'PUT'); self.s.setup()
+        self.s.wait(self.s.request('backup', {'mode': 'all'}))
+        archives = sorted(str(p) for p in destination.rglob('*.zip'))
+        before = self.s.request('settings')
+        envelope = self.s.request('export/protected', {'password': 'settings-export-password'})
+        serialized = json.dumps(envelope)
+        self.assertNotIn('synthetic-smb-password', serialized)
+        self.assertNotIn('synthetic-oauth-token', serialized)
+        self.assertNotIn('settings-export-password', serialized)
+        self.assertEqual(envelope['format'], 'PS5SBK01')
+        for payload, password in [(envelope, 'incorrect-export-password'), ({**envelope, 'payload': envelope['payload'][:100] + ('A' if envelope['payload'][100] != 'A' else 'B') + envelope['payload'][101:]}, 'settings-export-password')]:
+            with self.assertRaises(urllib.error.HTTPError):
+                self.s.request('import/preview', {'protected': payload, 'password': password})
+            self.assertEqual(self.s.request('settings'), before)
+            self.assertFalse(list((self.s.state / 'staging').glob('settings-*')))
+        preview = self.s.request('import/preview', {'protected': envelope, 'password': 'settings-export-password'})
+        self.assertTrue(preview['includes_secrets'])
+        self.assertEqual(len(preview['settings']['storage']), 2)
+        self.assertNotIn('synthetic-oauth-token', json.dumps(preview))
+        self.assertTrue(preview['settings']['storage'][0]['has_password'])
+        self.assertTrue(preview['settings']['storage'][1]['has_token'])
+        self.assertEqual(self.s.request('settings'), before, 'Preview must not apply')
+        result = self.s.request('import/confirm', {'token': preview['token'], 'confirm': True})
+        self.assertEqual(result['device_id'], before['device_id'])
+        self.assertTrue(all(not p['enabled'] and not p['tested'] for p in result['storage']))
+        on_disk = json.loads((self.s.state / 'config.json').read_text())
+        self.assertEqual(on_disk['storage'][0]['password'], 'synthetic-smb-password')
+        self.assertEqual(on_disk['storage'][0]['archive_password'], 'synthetic-archive-password')
+        self.assertEqual(on_disk['storage'][1]['token'], 'synthetic-oauth-token')
+        self.assertEqual(sorted(str(p) for p in destination.rglob('*.zip')), archives)
+        self.assertFalse(self.s.request('auth')['pairing_required'], 'Current interface protection remains local')
+        self.assertFalse(list((self.s.state / 'staging').glob('settings-*')))
 
     def test_malformed_selections_do_not_crash_worker(self):
         for value in [123, {'id': 'bad'}, [None], ['../bad']]:

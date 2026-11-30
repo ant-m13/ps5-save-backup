@@ -51,9 +51,11 @@ int sb_config_validate(json_object *j, sb_error *e) {
         return sb_fail(e, "auth_mode", "Invalid authentication mode");
     if (!strcmp(auth, "password") && strlen(sb_str(j, "password_hash", "")) != 64)
         return sb_fail(e, "password_required", "Password not configured");
-    const char *language = sb_str(j, "language", "auto"), *theme = sb_str(j, "theme", "system");
+    const char *language = sb_str(j, "language", "auto"), *theme = sb_str(j, "theme", "dark"),
+               *ui_style = sb_str(j, "ui_style", "gaming");
     if ((strcmp(language, "auto") && strcmp(language, "ru") && strcmp(language, "en")) ||
         (strcmp(theme, "system") && strcmp(theme, "light") && strcmp(theme, "dark")) ||
+        (strcmp(ui_style, "gaming") && strcmp(ui_style, "simple")) ||
         strlen(sb_str(j, "device_name", "")) > 128 || sb_num(j, "staging_limit_mb", 4096) < 16 ||
         sb_num(j, "staging_limit_mb", 4096) > 1048576 || sb_num(j, "verify_interval_hours", 0) < 0 ||
         sb_num(j, "verify_interval_hours", 0) > 8760)
@@ -112,7 +114,8 @@ int sb_config_load(sb_app *a, sb_error *e) {
     sb_setstr(j, "device_name", "PS5");
     sb_setnum(j, "port", 8083);
     sb_setstr(j, "language", "auto");
-    sb_setstr(j, "theme", "system");
+    sb_setstr(j, "theme", "dark");
+    sb_setstr(j, "ui_style", "gaming");
     sb_setstr(j, "representation", "both");
     sb_setnum(j, "history", 5);
     sb_setnum(j, "interval_minutes", 60);

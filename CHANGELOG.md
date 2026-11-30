@@ -16,5 +16,18 @@
 
 Known limits: native PS5 snapshots/decrypt/encrypt/Resign/PFS/registration/restore are disabled pending
 implementation and physical acceptance. Garlic import, daily/DST/per-provider schedules, native game
-watcher/notifications, protected configuration transfer and several advanced UI flows remain incomplete.
+watcher/notifications and further advanced UI/automation flows remain incomplete.
 All physical PS5 compatibility and in-game recovery scenarios are NOT RUN. This is not a stable release.
+
+## Unreleased UI and configuration iteration
+
+- Owner-selected gaming/default-dark and optional simple styles; compact language/theme menus,
+  duplicated preferences in Settings, embedded icon navigation without numbering.
+- User-first multi-selection followed by compact game lists, exact backend user/title filters,
+  and a game/version/user/review restore flow with explicit consent and existing capability gates.
+- Plain-language backup format explanations and independent archive password controls.
+- Protected settings export/import with authenticated typed envelope, preview/confirm and secret
+  transfer; storage editing, enable/disable and explicit secret removal in the UI.
+- Regression coverage for shared titles across users, appearance persistence and transfer errors;
+  both styles added to responsive tests and semantic contrast checks.
+- Reduced retained file-table memory while preparing multi-slot backup plans.

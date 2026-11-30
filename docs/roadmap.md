@@ -28,10 +28,10 @@ LIMITED = реализована только указанная часть; NOT
 | Fixture restore / safety / journal / recovery | IMPLEMENTED / HOST VERIFIED | same/missing/other synthetic profile, safety и old_moved rollback; не Sony registration |
 | Нативный restore / перенос профилей/приставок | NOT IMPLEMENTED | fail-closed; физические/in-game сценарии NOT RUN |
 | Garlic detection/import | NOT IMPLEMENTED | формат исследован; неизвестный ZIP не считается восстановимым |
-| UI три раздела / RU-EN / темы / мастер / защита | IMPLEMENTED / HOST VERIFIED | 23 Playwright tests, 20 screenshot configurations, partial manual review |
-| Полный advanced UI | LIMITED | дополнительные batch/profile/override/import flows pending; редактирование подключения через API |
+| UI три раздела / RU-EN / темы / мастер / защита | IMPLEMENTED / HOST VERIFIED | 48 Playwright tests, 40 screenshot configurations; оба стиля; partial manual review |
+| Полный advanced UI | LIMITED | выбор пользователей/игр, шаги восстановления, редактирование подключений в UI; остальные batch/override flows pending |
 | Обычный экспорт / import preview-confirm | IMPLEMENTED / HOST VERIFIED | секреты/чужие Local/USB пути не переносятся, автоматика выключена |
-| Защищённый config export/import с секретами | NOT IMPLEMENTED | архивный AEAD есть, configuration envelope/API/UI ещё не подключены |
+| Защищённый config export/import с секретами | IMPLEMENTED / HOST VERIFIED | typed AEAD envelope, preview/confirm, wrong password/tamper, storage secrets; PS5 NOT RUN |
 | Системные уведомления / файл логов | LIMITED | безопасный stderr fallback; нативные уведомления и ротация/экспорт файла pending |
 | Проверка/скачивание обновления без запуска | IMPLEMENTED / PS5 BUILT | origins/checksum/ELF; real release download NOT RUN; подпись pending |
 | CI / gated releases / corresponding sources | IMPLEMENTED | выполнение Actions фиксируется отдельно; stable gate false; теги не создавались |
@@ -43,7 +43,7 @@ LIMITED = реализована только указанная часть; NOT
    подтверждённый ABI и исключение запуска игры во время изменения.
 2. PFS, защищённые метаданные, регистрация, журнал/компенсация Sony-side изменений и страховочная
    копия. Не разблокировать до аппаратной приёмки на тестовых сохранениях.
-3. Garlic fixtures/import, защищённые настройки, advanced UI/расписания, notifications/logs,
+3. Garlic fixtures/import, оставшиеся advanced UI/расписания, notifications/logs,
    дополнительные негативные/ресурсные/fuzz-сценарии.
 4. Одна PS5 с двумя тестовыми профилями: original/decrypted, исходный/другой профиль, отсутствующий
    слот, Resign/PFS/registration и загрузка игрой, архивы без исходной БД/конфигурации.
@@ -53,9 +53,9 @@ LIMITED = реализована только указанная часть; NOT
 ## Последние локальные результаты
 
 - Unit: 94 assertions; ASan/UBSan с leak detection passed (синтетические данные).
-- Service/protocol suite: 16 tests, 15 passed + 1 explicit Yandex skip в обычной host binary.
+- Service/protocol suite: 18 tests, 17 passed + 1 explicit Yandex skip в обычной host binary.
 - Instrumented network suite: все 6 сценариев passed, включая explicit FTPS и создание корня Яндекса.
-- Playwright: 23 passed, 20 screenshot variants; i18n dictionaries checked.
+- Playwright: 48 passed; 40 screenshot variants, 237 RU/EN keys.
 - PS5: ELF64 AMD64 с modern parser overlays собран; физический запуск NOT RUN.
 - Все 15 corresponding-source архивов скачаны и SHA-256 проверен.
 
@@ -75,3 +75,29 @@ host и PS5 jobs **SUCCESS**, включая 23 Playwright-теста на Linux
 первый безопасный сеанс A–C, отложенные архивные D и нативные E проверки, отдельная
 двухконсольная категория F. Все аппаратные результаты **NOT RUN**, native этап **BLOCKED**
 до реализации и доказательства защит. hardware-acceptance.json не изменялся.
+
+## Итерация интерфейса по решениям владельца
+
+Игровой стиль по умолчанию и простой по выбору; тёмная тема для новых конфигураций.
+Компактные язык/тема в шапке и настройки внешнего вида; собственные встроенные SVG-иконки
+вместо нумерации. Последовательный выбор пользователей/игр с точными user/title pairs,
+без перекрёстного выбора одинакового Title ID у другого пользователя. Восстановление:
+игра → версия → целевой пользователь → подтверждение; native capability gates сохранены.
+Форматы переименованы и объяснены; оба по умолчанию, пароль архива выделен отдельно.
+Защищённый перенос настроек, редактирование/включение подключений и явное удаление секрета.
+
+Проверки: `make test` — 94 unit assertions и 18 integration tests (17 passed, 1 skip);
+`make sanitize` — ASan/UBSan/leak detection passed; `make network-test` — 6 passed.
+24 семантические пары цветов passed (минимум 5.78:1). PS5 ELF собран; hardware NOT RUN.
+Первый UI-прогон: 46/47 passed; найден и исправлен непереведённый label кнопки защищённого
+экспорта, созданной до загрузки словаря. Полный повторный UI-прогон и новый CI фиксируются
+после завершения. Предыдущий зелёный CI не считается проверкой этой итерации.
+
+Повторный локальный Playwright-прогон: **47/47 passed** (50.2 s), включая защищённый
+экспорт → импорт preview без применения. Визуально просмотрены игровой RU dark 390/1280
+и простой RU light 1280. Новый Actions run пока не выполнен; статус будет записан отдельно.
+
+После добавления сквозного UI-теста восстановления synthetic save с двумя обязательными
+подтверждениями: **48/48 Playwright passed** (51.4 s). Это настоящий host worker, не native PS5.
+Финальный локальный ELF: 19 002 144 bytes, SHA-256
+6e8bc277d891405d82af0485557511b7ce0f662468cfdb7661657d0fb5046216.
