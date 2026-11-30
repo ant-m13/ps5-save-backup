@@ -53,11 +53,15 @@ LIMITED = реализована только указанная часть; NOT
 ## Последние локальные результаты
 
 - Unit: 94 assertions; ASan/UBSan с leak detection passed (синтетические данные).
-- Service/protocol suite: 15 tests, 14 passed + 1 explicit Yandex skip в обычной host binary.
-- Instrumented network suite: все 5 сценариев passed; отдельный explicit FTPS test passed.
+- Service/protocol suite: 16 tests, 15 passed + 1 explicit Yandex skip в обычной host binary.
+- Instrumented network suite: все 6 сценариев passed, включая explicit FTPS и создание корня Яндекса.
 - Playwright: 23 passed, 20 screenshot variants; i18n dictionaries checked.
 - PS5: ELF64 AMD64 с modern parser overlays собран; физический запуск NOT RUN.
 - Все 15 corresponding-source архивов скачаны и SHA-256 проверен.
 
 Числа обновляются после финального общего прогона. Успех GitHub Actions не выводится из
 локальной сборки; его результат фиксируется отдельно. Стабильный релиз и теги не создаются.
+
+Первый Actions run `46375388190`: PS5 job passed; host compiler/unit/integration/security/sanitizers
+passed; Playwright 21/23 — переполнение RU 360 px на Linux. Исправление responsive navigation
+и более подробная диагностика включены в следующий прогон. Локальная проверка не заменяет его.

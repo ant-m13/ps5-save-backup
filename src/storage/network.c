@@ -371,6 +371,39 @@ static int yd_wait(sb_store *s, json_object *j, sb_error *e) {
     curl_slist_free_all(h);
     return r ? sb_fail(e, "yandex_async", "Asynchronous operation not confirmed") : 0;
 }
+static int yd_mkdir_one(sb_store *s, const char *key, sb_error *e) {
+    json_object *j = yd_request(s, "PUT", "", key, NULL, e);
+    if (j) {
+        json_object_put(j);
+        return 0;
+    }
+    if (strcmp(e->code, "already_exists"))
+        return -1;
+    /* 409 may mean a missing parent, not an existing directory. Confirm type. */
+    memset(e, 0, sizeof(*e));
+    j = yd_request(s, "GET", "", key, "&fields=type", e);
+    bool directory = j && !strcmp(sb_str(j, "type", ""), "dir");
+    if (j)
+        json_object_put(j);
+    return directory ? 0
+                     : sb_fail(e, "yandex_directory", "Destination parent is not an accessible directory");
+}
+static int yd_mkdir_tree(sb_store *s, const char *key, sb_error *e) {
+    char copy[SB_PATH];
+    snprintf(copy, sizeof(copy), "%s", key);
+    for (char *p = copy;; p++) {
+        if (*p != '/' && *p)
+            continue;
+        char saved = *p;
+        *p = 0;
+        int r = yd_mkdir_one(s, copy, e);
+        *p = saved;
+        if (r)
+            return r;
+        if (!saved)
+            return 0;
+    }
+}
 static int yandex_op(sb_store *s, const char *op, const char *key, const char *file, uint64_t *size,
                      sb_error *e) {
     json_object *j = NULL;
@@ -383,25 +416,16 @@ static int yandex_op(sb_store *s, const char *op, const char *key, const char *f
             r = 0;
         }
     } else if (!strcmp(op, "mkdir")) {
-        char copy[SB_PATH];
-        snprintf(copy, sizeof(copy), "%s", key);
-        for (char *p = copy;; p++)
-            if (*p == '/' || !*p) {
-                char saved = *p;
-                *p = 0;
-                j = yd_request(s, "PUT", "", copy, NULL, e);
-                if (!j && strcmp(e->code, "already_exists")) {
-                    *p = saved;
-                    return -1;
-                }
-                if (j)
-                    json_object_put(j);
-                j = NULL;
-                *p = saved;
-                if (!saved)
-                    break;
-            }
-        r = 0;
+        /* First create the configured root from the disk root, then managed keys. */
+        json_object *root_config = NULL;
+        if (json_object_deep_copy(s->config, &root_config, NULL))
+            return -1;
+        sb_setstr(root_config, "folder", "");
+        sb_store disk_root = {root_config, NULL};
+        r = yd_mkdir_tree(&disk_root, sb_str(s->config, "folder", "PS5SaveBackup"), e);
+        json_object_put(root_config);
+        if (!r)
+            r = yd_mkdir_tree(s, key, e);
     } else if (!strcmp(op, "publish")) {
         CURL *c = curl_easy_init();
         if (!c)

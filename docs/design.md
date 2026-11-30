@@ -34,3 +34,7 @@ show the synthetic-mode warning; keep secrets out of screenshots/DOM; large touc
 wrapped Russian navigation. Flat semantic pairs are checked at 4.5:1 by scripts/check_contrast.py.
 Expanded empty/error/first-pairing/many-connections screenshots and assistive-technology review
 remain pending. Impeccable's own detector/critique/audit commands were not installed or executed.
+
+First GitHub Linux run found horizontal overflow in RU at 360 px (both themes), despite the Windows
+matrix passing. Narrow navigation spacing/type and minimum widths were corrected; the assertion now
+reports the exact section and overflowing elements. The check remains enabled on all viewport sizes.

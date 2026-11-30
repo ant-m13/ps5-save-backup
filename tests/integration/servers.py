@@ -101,7 +101,7 @@ class NetworkFixture:
                     if p.is_dir():
                         start = int(params.get('offset', ['0'])[0]); limit = int(params.get('limit', ['128'])[0])
                         entries = [{'name': f.name, 'type': 'dir' if f.is_dir() else 'file', 'size': f.stat().st_size} for f in sorted(p.iterdir())]
-                        self.reply(200, {'_embedded': {'items': entries[start:start+limit]}})
+                        self.reply(200, {'type': 'dir', '_embedded': {'items': entries[start:start+limit]}})
                     else: self.reply(200, {'type': 'file', 'size': p.stat().st_size})
                     return
                 if self.command == 'PUT':
@@ -110,8 +110,7 @@ class NetworkFixture:
                 if self.command in ('GET', 'HEAD') and p.is_file(): self.reply(200, p.read_bytes(), 'application/octet-stream'); return
                 self.reply(405)
         (self.root / 'data').mkdir()
-        # Configured Yandex root is provisioned by the fixture account.
-        (self.root / 'data/PS5SaveBackup').mkdir()
+        # The adapter must provision the configured Yandex root itself.
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(self.certificate, key)

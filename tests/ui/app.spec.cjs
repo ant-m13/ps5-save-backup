@@ -48,7 +48,8 @@ for (const language of ['en', 'ru']) for (const theme of ['light', 'dark']) for 
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     for (const section of ['backup', 'restore', 'settings']) {
       await page.locator(`[data-tab=${section}]`).click();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+      const layout = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth, overflowing: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }).slice(0, 8).map(e => ({ element: e.tagName, id: e.id, class: e.className })) }));
+      expect(layout.scroll, `${section}: ${JSON.stringify(layout)}`).toBeLessThanOrEqual(layout.width);
       await expect(page.locator(`#${section} h1`)).toBeVisible();
     }
     await page.locator('[data-tab=backup]').click();
